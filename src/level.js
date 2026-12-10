@@ -27,7 +27,7 @@ export function setTile(level, tx, ty, id) {
 }
 
 // Module-level active level binding (contract API uses this).
-let activeLevel = createLevel();
+let activeLevel = null;
 
 export function getLevelWidth() {
     return activeLevel.width;
@@ -64,6 +64,7 @@ function placePipe(level, tx, height) {
 export function createLevel() {
     const tiles = new Array(LEVEL_WIDTH * LEVEL_HEIGHT).fill(EMPTY);
     const level = { width: LEVEL_WIDTH, height: LEVEL_HEIGHT, tiles, spawns: [], flagX: FLAG_X };
+    activeLevel = level;
 
     // Ground floor: solid under the start (cols 0..20) and under the flagpole
     // area (cols 160..179). Two jumpable pits (3 tiles wide each) at cols 46-48
@@ -131,3 +132,6 @@ export function createLevel() {
 
     return level;
 }
+
+// Initialize the active level after the createLevel declaration.
+activeLevel = createLevel();

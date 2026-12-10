@@ -2,16 +2,21 @@
 import { CANVAS_WIDTH } from './constants.js';
 
 // Module-level active camera binding (contract API uses this).
-let activeCamera = createCamera(180 * 32, CANVAS_WIDTH);
+let activeCamera = null;
 
 export function createCamera(levelWidthPx, viewWidth) {
-    return {
+    const cam = {
         x: 0,
         y: 0,
         levelWidthPx,
         viewWidth: viewWidth || CANVAS_WIDTH
     };
+    activeCamera = cam;
+    return cam;
 }
+
+// Initialize the active camera after the createCamera declaration.
+activeCamera = createCamera(180 * 32, CANVAS_WIDTH);
 
 export function updateCamera(cameraOrPlayer, targetX) {
     // Contract form: updateCamera(player) — use the module's active camera.
