@@ -26,6 +26,30 @@ export function setTile(level, tx, ty, id) {
     level.tiles[ty * level.width + tx] = id;
 }
 
+// Module-level active level binding (contract API uses this).
+let activeLevel = createLevel();
+
+export function getLevelWidth() {
+    return activeLevel.width;
+}
+
+export function getTileAt(x, y) {
+    return getTile(activeLevel, x, y);
+}
+
+export function setTileAt(x, y, id) {
+    setTile(activeLevel, x, y, id);
+}
+
+export function loadLevel(levelData) {
+    const { width, height, tiles, spawns, flagX } = levelData;
+    if (!tiles || tiles.length !== width * height) {
+        throw new Error('loadLevel: tiles.length must equal width*height');
+    }
+    activeLevel = { width, height, tiles, spawns: spawns || [], flagX: flagX || 0 };
+    return activeLevel;
+}
+
 // Place a pipe of the given height (2..4 tiles tall) at column tx.
 function placePipe(level, tx, height) {
     const topY = LEVEL_HEIGHT - 1 - height; // height counts body tiles below the top

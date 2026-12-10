@@ -1,6 +1,9 @@
 // camera.js — Horizontal scrolling camera for the Mario level.
 import { CANVAS_WIDTH } from './constants.js';
 
+// Module-level active camera binding (contract API uses this).
+let activeCamera = createCamera(180 * 32, CANVAS_WIDTH);
+
 export function createCamera(levelWidthPx, viewWidth) {
     return {
         x: 0,
@@ -10,8 +13,24 @@ export function createCamera(levelWidthPx, viewWidth) {
     };
 }
 
-export function updateCamera(camera, targetX) {
+export function updateCamera(cameraOrPlayer, targetX) {
+    // Contract form: updateCamera(player) — use the module's active camera.
+    let camera = cameraOrPlayer;
+    let target = targetX;
+    if (targetX === undefined && cameraOrPlayer && typeof cameraOrPlayer.x === 'number') {
+        camera = activeCamera;
+        target = cameraOrPlayer.x;
+    }
+    if (!Number.isFinite(target)) return; // NaN guard: don't poison camera.x
     // Keep the player past 40% of the screen width from the left edge.
-    const desiredX = targetX - (camera.viewWidth * 0.4);
+    const desiredX = target - (camera.viewWidth * 0.4);
     camera.x = Math.max(0, Math.min(desiredX, camera.levelWidthPx - camera.viewWidth));
+}
+
+export function getCameraX() {
+    return activeCamera.x;
+}
+
+export function getCameraY() {
+    return activeCamera.y;
 }
