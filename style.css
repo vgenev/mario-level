@@ -11,7 +11,7 @@ body {
 
 #game {
     border: 2px solid #000;
-    image-rendering: pixelated;
     image-rendering: crisp-edges;
+    image-rendering: pixelated;
     background-color: #5c94fc;
 }
