@@ -7,7 +7,7 @@ const ACCEL = 0.5;
 const FRICTION = 0.85;
 const AIR_CONTROL = 0.9;
 const SPRINT_MULTIPLIER = 1.5;
-const COYOTE_TIME = 80; // ms
+const COYOTE_TIME = 100; // ms (6 frames at 60Hz; still < 130ms)
 const MIN_JUMP_VY = -7; // tap jump: clears one 32px block (57px = 1.78 tiles)
 
 const SMALL_WIDTH = 24;
@@ -128,6 +128,7 @@ export function updatePlayer(player, input, level, dt, callbacks) {
     // Move Y axis
     const prevY = player.y;
     player.y += player.vy;
+    player.onGround = false;
 
     // Y-axis collision with previous-position test
     const tileStartX = Math.floor(player.x / TILE_SIZE);
@@ -136,7 +137,7 @@ export function updatePlayer(player, input, level, dt, callbacks) {
     const bonkTiles = [];
 
     // Scan Y range: include the row the feet are in (for landing) and the row the head is in (for bonk)
-    const yStart = Math.floor((player.y + 1) / TILE_SIZE);
+    const yStart = Math.floor(player.y / TILE_SIZE);
     const yEnd = Math.floor((player.y + player.height - 1) / TILE_SIZE);
     // When falling, also check the row below feet for landing
     const yEndWithFeet = vyFrame > 0 ? Math.floor((player.y + player.height) / TILE_SIZE) : yEnd;
@@ -160,7 +161,7 @@ export function updatePlayer(player, input, level, dt, callbacks) {
                     bonkTiles.push({ tx, ty, tileId });
                 }
                 // Depenetration: player grew while standing
-                else if (prevY + player.height > tileY && player.y < tileY) {
+                else if (vyFrame >= 0 && prevY + player.height > tileY && player.y < tileY) {
                     player.y = tileY - player.height;
                     player.vy = 0;
                     player.onGround = true;
