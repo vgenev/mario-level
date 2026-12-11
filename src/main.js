@@ -6,13 +6,18 @@ import { createPlayer, updatePlayer } from './player.js';
 import { onHeadBonk, updateBlocks, renderBlocks } from './blocks.js';
 import { createItem, updateItems } from './items.js';
 import { createEnemies, updateEnemies, renderEnemies } from './enemies.js';
+import { initAudio, playSound, toggleMute } from './audio.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
 // Keyboard input tracker
 const keys = {};
-window.addEventListener('keydown', (e) => { keys[e.code] = true; if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault(); });
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if (e.code === 'KeyM') toggleMute();
+});
 window.addEventListener('keyup', (e) => keys[e.code] = false);
 
 // Initialize level and camera
@@ -107,7 +112,7 @@ function render() {
     // Draw visible tiles
     const startCol = Math.floor(camera.x / TILE_SIZE);
     const endCol = startCol + Math.ceil(CANVAS_WIDTH / TILE_SIZE) + 1;
-    
+
     for (let col = startCol; col < endCol; col++) {
         for (let row = 0; row < level.height; row++) {
             const tileId = getTile(level, col, row);
@@ -122,7 +127,7 @@ function render() {
     // Draw HUD bar
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, CANVAS_WIDTH, 30);
-    
+
     ctx.fillStyle = '#fff';
     ctx.font = '16px Arial';
     ctx.fillText(`SCORE: ${gameState.score}`, 20, 20);
@@ -159,8 +164,8 @@ function drawTile(ctx, tileId, x, y) {
     // Simple colored rectangles with borders for now
     let color = '#000';
     let border = '#fff';
-    
-    switch(tileId) {
+
+    switch (tileId) {
         case TILE_IDS.GROUND: color = '#8B4516'; border = '#654321'; break;
         case TILE_IDS.BRICK: color = '#D2691E'; border = '#8B4516'; break;
         case TILE_IDS.QUESTION_COIN: color = '#FFD700'; border = '#B8860B'; break;
@@ -175,7 +180,7 @@ function drawTile(ctx, tileId, x, y) {
         case TILE_IDS.FLAG_TOP: color = '#FF0000'; border = '#8B0000'; break;
         default: return;
     }
-    
+
     ctx.fillStyle = color;
     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
     ctx.strokeStyle = border;
