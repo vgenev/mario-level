@@ -73,9 +73,10 @@
 
 ### sprites.js
 - drawTile(ctx, tileId, x, y): renders tile sprite
-- drawPlayer(ctx, player): renders player sprite
-- drawEnemy(ctx, enemy): renders enemy sprite
-- drawItem(ctx, item): renders item sprite
+- drawPlayer(ctx, player, camera): renders player sprite
+- drawEnemy(ctx, enemy, camera): renders enemy sprite
+- drawItem(ctx, item, camera): renders item sprite
+- drawScenery(ctx, camera): renders parallax background scenery
 
 ## Debug Interface
 - window.__MARIO_DEBUG__: object containing:

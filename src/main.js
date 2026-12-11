@@ -7,7 +7,7 @@ import { onHeadBonk, updateBlocks, renderBlocks, resetBlocks } from './blocks.js
 import { createItem, updateItems } from './items.js';
 import { createEnemies, updateEnemies, renderEnemies } from './enemies.js';
 import { initAudio, playSound, toggleMute, isMuted } from './audio.js';
-import { drawTile, drawPlayer, drawEnemy, drawItem } from './sprites.js';
+import { drawTile, drawPlayer, drawItem, drawScenery } from './sprites.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -202,6 +202,9 @@ function render() {
     ctx.fillStyle = '#5c94fc';
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
+    // Draw parallax scenery
+    drawScenery(ctx, camera);
+
     // Draw visible tiles
     const startCol = Math.floor(camera.x / TILE_SIZE);
     const endCol = startCol + Math.ceil(CANVAS_WIDTH / TILE_SIZE) + 1;
@@ -235,12 +238,12 @@ function render() {
 
     // Draw player using sprite
     if (!gameState.player.invincible || Math.floor(performance.now() / 100) % 2 === 0) {
-        drawPlayer(ctx, gameState.player);
+        drawPlayer(ctx, gameState.player, camera);
     }
 
     // Draw items using sprites
     for (const item of gameState.items) {
-        drawItem(ctx, item);
+        drawItem(ctx, item, camera);
     }
 
     // Draw enemies (Goombas, Koopas)

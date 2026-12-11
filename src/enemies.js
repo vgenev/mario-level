@@ -179,8 +179,6 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
 export function renderEnemies(ctx, enemies, camera) {
     for (const enemy of enemies) {
         if (!enemy.active || enemy.stomped) continue;
-        const x = enemy.x - camera.x;
-        const y = enemy.y;
-        drawEnemy(ctx, enemy);
+        drawEnemy(ctx, enemy, camera);
     }
 }

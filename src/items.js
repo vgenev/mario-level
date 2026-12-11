@@ -1,7 +1,6 @@
 // items.js — Super Mushroom entity: rises, slides, falls, and grows Mario.
 import { TILE_SIZE, GRAVITY, MAX_FALL_SPEED } from './constants.js';
 import { getTile, isSolid } from './level.js';
-import { drawItem } from './sprites.js';
 
 export function createItem(type, x, y) {
     return {
