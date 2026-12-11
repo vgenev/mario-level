@@ -694,7 +694,7 @@ export function drawEnemy(ctx, enemy, camera = { x: 0, y: 0 }) {
     const camY = (camera && typeof camera.y === 'number') ? camera.y : 0;
     const w = enemy.width || TILE_SIZE;
     const h = enemy.height || TILE_SIZE;
-    const flip = (enemy.vx || 0) > 0;
+    const flip = (enemy.vx || 0) < 0;
 
     ctx.save();
     ctx.translate(enemy.x - camX, enemy.y - camY);
