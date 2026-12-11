@@ -3,6 +3,8 @@ import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE, RUN_SPEED, JUMP_VELOCITY, GRAVI
 import { createLevel, getTile, setTile, isSolid } from './level.js';
 import { createCamera, updateCamera } from './camera.js';
 import { createPlayer, updatePlayer } from './player.js';
+import { onHeadBonk, updateBlocks, renderBlocks, spawnMushroom } from './blocks.js';
+import { createItem, updateItems } from './items.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -24,11 +26,16 @@ const gameState = {
     time: 400,
     lives: 3,
     player: createPlayer(100, 300),
-    camera
+    camera,
+    items: [], // active items (mushrooms, coins)
+    spawnMushroom: (tileX, tileY) => {
+        gameState.items.push(createItem('mushroom', tileX, tileY));
+    }
 };
 
 // Expose debug interface
 window.__MARIO_DEBUG__ = gameState;
+window.__MARIO_DEBUG__.itemsCount = () => gameState.items.length;
 
 // Fixed 60Hz game loop
 let lastTime = 0;
@@ -69,10 +76,15 @@ function update() {
     // Update player physics
     updatePlayer(gameState.player, input, level, 1, {
         onHeadBonk: (tx, ty, tileId, player) => {
-            // Handle head bonk - could trigger block break or animation
-            console.log(`Head bonk at tile (${tx}, ${ty})`);
+            onHeadBonk(tx, ty, tileId, player, gameState);
         }
     });
+
+    // Update blocks (animations, popups, particles)
+    updateBlocks(1);
+
+    // Update items (mushrooms, coins)
+    updateItems(gameState.items, level, gameState.player, gameState);
 
     // Update camera
     updateCamera(camera, gameState.player.x);
@@ -113,6 +125,20 @@ function render() {
     // Draw player (simple rectangle for now)
     ctx.fillStyle = '#ff0000';
     ctx.fillRect(gameState.player.x - camera.x, gameState.player.y - camera.y, gameState.player.width || TILE_SIZE, gameState.player.height || TILE_SIZE);
+
+    // Draw items (mushrooms, coins)
+    for (const item of gameState.items) {
+        if (item.type === 'mushroom') {
+            ctx.fillStyle = '#FF0000';
+            ctx.fillRect(item.x - camera.x, item.y, TILE_SIZE, TILE_SIZE);
+        } else if (item.type === 'coin') {
+            ctx.fillStyle = '#FFD700';
+            ctx.fillRect(item.x - camera.x, item.y, TILE_SIZE, TILE_SIZE);
+        }
+    }
+
+    // Draw block animations, popups, particles
+    renderBlocks(ctx, camera);
 }
 
 function drawTile(ctx, tileId, x, y) {

@@ -1,0 +1,109 @@
+// items.js — Super Mushroom entity: rises, slides, falls, and grows Mario.
+import { TILE_SIZE, GRAVITY, MAX_FALL_SPEED } from './constants.js';
+import { getTile, isSolid } from './level.js';
+
+export function createItem(type, x, y) {
+    return {
+        type, // 'mushroom' or 'coin'
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        collected: false,
+        spawnPhase: true // rises out of block first
+    };
+}
+
+export function updateItems(items, level, player, state) {
+    for (let i = items.length - 1; i >= 0; i--) {
+        const item = items[i];
+        if (item.collected) continue;
+
+        // Spawn phase: rise out of block
+        if (item.spawnPhase) {
+            item.y -= 2;
+            if (item.y <= item.y - TILE_SIZE) {
+                item.spawnPhase = false;
+                item.vx = 2; // slide right after spawning
+            }
+            continue;
+        }
+
+        // Apply gravity
+        item.vy += GRAVITY;
+        if (item.vy > MAX_FALL_SPEED) item.vy = MAX_FALL_SPEED;
+
+        // Move X
+        item.x += item.vx;
+
+        // X-axis collision: reverse on walls/pipes
+        const tileStartY = Math.floor((item.y + 1) / TILE_SIZE);
+        const tileEndY = Math.floor((item.y + TILE_SIZE - 1) / TILE_SIZE);
+        for (let ty = tileStartY; ty <= tileEndY; ty++) {
+            if (item.vx > 0) {
+                const tx = Math.floor((item.x + TILE_SIZE) / TILE_SIZE);
+                const tileId = getTile(level, tx, ty);
+                if (isSolid(tileId)) {
+                    item.x = tx * TILE_SIZE - TILE_SIZE;
+                    item.vx = -item.vx; // reverse direction
+                }
+            } else if (item.vx < 0) {
+                const tx = Math.floor(item.x / TILE_SIZE);
+                const tileId = getTile(level, tx, ty);
+                if (isSolid(tileId)) {
+                    item.x = (tx + 1) * TILE_SIZE;
+                    item.vx = -item.vx; // reverse direction
+                }
+            }
+        }
+
+        // Move Y
+        item.y += item.vy;
+
+        // Y-axis collision: land on blocks
+        const tileStartX = Math.floor(item.x / TILE_SIZE);
+        const tileEndX = Math.floor((item.x + TILE_SIZE - 1) / TILE_SIZE);
+        for (let tx = tileStartX; tx <= tileEndX; tx++) {
+            const txBelow = Math.floor((item.y + TILE_SIZE) / TILE_SIZE);
+            const tileId = getTile(level, tx, txBelow);
+            if (isSolid(tileId)) {
+                const tileY = txBelow * TILE_SIZE;
+                if (item.y + TILE_SIZE > tileY && item.y + TILE_SIZE - item.vy <= tileY) {
+                    item.y = tileY - TILE_SIZE;
+                    item.vy = 0;
+                }
+            }
+        }
+
+        // Collect item if player touches it
+        if (Math.abs(item.x - player.x) < TILE_SIZE && Math.abs(item.y - player.y) < TILE_SIZE) {
+            item.collected = true;
+            if (item.type === 'mushroom') {
+                // Grow Mario: adjust y so feet stay planted
+                const oldHeight = player.height;
+                player.big = true;
+                player.height = 54; // BIG_HEIGHT
+                player.y -= (player.height - oldHeight); // keep feet at same position
+                state.score += 1000;
+            } else if (item.type === 'coin') {
+                state.coins += 1;
+                state.score += 200;
+            }
+            items.splice(i, 1);
+        }
+    }
+}
+
+export function collectItem(player, item, state) {
+    if (item.type === 'mushroom') {
+        const oldHeight = player.height;
+        player.big = true;
+        player.height = 54;
+        player.y -= (player.height - oldHeight);
+        state.score += 1000;
+    } else if (item.type === 'coin') {
+        state.coins += 1;
+        state.score += 200;
+    }
+    item.collected = true;
+}
