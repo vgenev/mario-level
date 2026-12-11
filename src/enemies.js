@@ -116,8 +116,8 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
                         } else {
                             // Resting shell: kick it away from the player
                             enemy.vx = enemy.x < player.x ? -SHELL_SPEED : SHELL_SPEED;
-                            enemy.shellKickTime = now;
                         }
+                        enemy.shellKickTime = now;     // grace covers the bounce-out frames
                         callbacks.onScore(200);
                         player.vy = -8;                // bounce, so no repeat award next frame
                     }
@@ -128,7 +128,7 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
             } else {
                 // Side/bottom collision: damage player
                 const graceActive = enemy.shell && (now - enemy.shellKickTime < SHELL_GRACE_MS);
-                if (enemy.shell && enemy.vx === 0) {
+                if (enemy.shell && enemy.vx === 0 && !graceActive) {
                     // Side-touch on resting shell: kick it away from player
                     enemy.vx = enemy.x < player.x ? -SHELL_SPEED : SHELL_SPEED;
                     enemy.shellKickTime = now;
