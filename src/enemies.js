@@ -110,10 +110,16 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
                         enemy.vy = 0;
                         player.vy = -8; // bounce up
                     } else {
-                        // Stomp on shell: kick it
-                        enemy.shellKickTime = now;
-                        enemy.vx = enemy.x < player.x ? -SHELL_SPEED : SHELL_SPEED;
+                        // Stomp on shell
+                        if (Math.abs(enemy.vx) > 0) {
+                            enemy.vx = 0;              // stomping a moving shell stops it
+                        } else {
+                            // Resting shell: kick it away from the player
+                            enemy.vx = enemy.x < player.x ? -SHELL_SPEED : SHELL_SPEED;
+                            enemy.shellKickTime = now;
+                        }
                         callbacks.onScore(200);
+                        player.vy = -8;                // bounce, so no repeat award next frame
                     }
                 }
                 if (enemy.type === 'goomba') {
@@ -144,6 +150,7 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
 
         // Shell kick kills other enemies
         if (enemy.shell && Math.abs(enemy.vx) > 0) {
+            const victims = [];
             for (let j = 0; j < enemies.length; j++) {
                 const other = enemies[j];
                 if (other !== enemy && other.active && !other.stomped) {
@@ -151,10 +158,16 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
                         enemy.y < other.y + other.height && enemy.y + enemy.height > other.y) {
                         other.stomped = true;
                         callbacks.onScore(200);
-                        enemies.splice(j, 1);
-                        j--; // adjust index after splice
+                        victims.push(other);
                     }
                 }
+            }
+            if (victims.length) {
+                for (const v of victims) {
+                    const k = enemies.indexOf(v);
+                    if (k > -1) enemies.splice(k, 1);
+                }
+                i = enemies.indexOf(enemy); // re-anchor; loop's i-- then moves one earlier
             }
         }
     }
