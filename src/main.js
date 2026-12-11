@@ -5,6 +5,7 @@ import { createCamera, updateCamera } from './camera.js';
 import { createPlayer, updatePlayer } from './player.js';
 import { onHeadBonk, updateBlocks, renderBlocks } from './blocks.js';
 import { createItem, updateItems } from './items.js';
+import { createEnemies, updateEnemies, renderEnemies } from './enemies.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -29,6 +30,7 @@ const gameState = {
     player: createPlayer(100, 300),
     camera,
     items: [], // active items (mushrooms, coins)
+    enemies: createEnemies(level.spawns),
     spawnMushroom: (tileX, tileY) => {
         gameState.items.push(createItem('mushroom', tileX, tileY));
     }
@@ -37,6 +39,7 @@ const gameState = {
 // Expose debug interface
 window.__MARIO_DEBUG__ = gameState;
 window.__MARIO_DEBUG__.itemsCount = () => gameState.items.length;
+window.__MARIO_DEBUG__.enemiesAlive = () => gameState.enemies.filter(e => e.active && !e.stomped).length;
 
 // Fixed 60Hz game loop
 let lastTime = 0;
@@ -86,6 +89,11 @@ function update() {
 
     // Update items (mushrooms, coins)
     updateItems(gameState.items, level, gameState.player, gameState);
+
+    // Update enemies (Goombas, Koopas)
+    updateEnemies(gameState.enemies, gameState.player, level, camera, 1, {
+        onScore: (points) => { gameState.score += points; }
+    });
 
     // Update camera
     updateCamera(camera, gameState.player.x);
@@ -137,6 +145,9 @@ function render() {
             ctx.fillRect(item.x - camera.x, item.y, TILE_SIZE, TILE_SIZE);
         }
     }
+
+    // Draw enemies (Goombas, Koopas)
+    renderEnemies(ctx, gameState.enemies, camera);
 
     // Draw block animations, popups, particles
     renderBlocks(ctx, camera);
