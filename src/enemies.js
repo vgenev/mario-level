@@ -98,6 +98,7 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
             // Generous top-half stomp check when vy > 0
             if (player.vy > 0 && player.y + player.height <= enemy.y + enemy.height / 2) {
                 // Stomp!
+                if (callbacks && callbacks.onSound) callbacks.onSound('stomp');
                 if (enemy.type === 'goomba') {
                     enemy.stomped = true;
                     callbacks.onScore(100);
@@ -140,6 +141,7 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
                         player.height = 30;
                         player.y += (54 - 30); // adjust y to keep feet planted
                         player.invincible = true;
+                        if (callbacks && callbacks.onSound) callbacks.onSound('hurt');
                         setTimeout(() => { player.invincible = false; }, INVINCIBILITY_MS);
                     } else {
                         player.dead = true;

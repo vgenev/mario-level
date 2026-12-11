@@ -83,6 +83,7 @@ export function updatePlayer(player, input, level, dt, callbacks) {
             player.onGround = false;
             player.lastGroundTime = -Infinity; // consume coyote time
             player.jumpBufferTime = 0; // consume buffer
+            if (callbacks && callbacks.onSound) callbacks.onSound('jump');
         }
     }
 

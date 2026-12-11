@@ -3,10 +3,10 @@ import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE, RUN_SPEED, JUMP_VELOCITY, GRAVI
 import { createLevel, getTile, setTile, isSolid } from './level.js';
 import { createCamera, updateCamera } from './camera.js';
 import { createPlayer, updatePlayer } from './player.js';
-import { onHeadBonk, updateBlocks, renderBlocks } from './blocks.js';
+import { onHeadBonk, updateBlocks, renderBlocks, resetBlocks } from './blocks.js';
 import { createItem, updateItems } from './items.js';
 import { createEnemies, updateEnemies, renderEnemies } from './enemies.js';
-import { initAudio, playSound, toggleMute } from './audio.js';
+import { initAudio, playSound, toggleMute, isMuted } from './audio.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -17,8 +17,16 @@ window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyM') toggleMute();
+    if (e.code === 'Enter' || e.code === 'KeyR') {
+        if (gameState.state === 'gameover' || gameState.state === 'victory') {
+            gameState.resetGame();
+        }
+    }
+    initAudio(); // Start audio on first user gesture
 });
 window.addEventListener('keyup', (e) => keys[e.code] = false);
+window.addEventListener('click', initAudio);
+window.addEventListener('pointerdown', initAudio);
 
 // Initialize level and camera
 const level = createLevel();
@@ -31,6 +39,7 @@ const gameState = {
     world: '1-1',
     time: 400,
     lives: 3,
+    state: 'playing', // 'playing' | 'dead' | 'gameover' | 'victory'
     level,
     player: createPlayer(100, 300),
     camera,
@@ -38,6 +47,41 @@ const gameState = {
     enemies: createEnemies(level.spawns),
     spawnMushroom: (tileX, tileY) => {
         gameState.items.push(createItem('mushroom', tileX, tileY));
+    },
+    onSound: (soundName) => playSound(soundName),
+    resetGame: () => {
+        gameState.score = 0;
+        gameState.coins = 0;
+        gameState.time = 400;
+        gameState.lives = 3;
+        gameState.state = 'playing';
+        
+        // Rebuild tiles in place (mutate module-level level const)
+        const freshLevel = createLevel();
+        level.tiles = freshLevel.tiles;
+        
+        // Reset camera in place
+        camera.x = 0;
+        camera.y = 0;
+        
+        // Fresh player object
+        gameState.player = createPlayer(100, 300);
+        
+        // Rebuild enemies
+        gameState.enemies = createEnemies(level.spawns);
+        
+        // Clear items
+        gameState.items.length = 0;
+        
+        // Clear keys tracker
+        Object.keys(keys).forEach(key => delete keys[key]);
+        
+        // Clear blocks state
+        resetBlocks();
+
+        // Reset loop timers
+        deadTimer = 0;
+        frameCount = 0;
     }
 };
 
@@ -50,6 +94,8 @@ window.__MARIO_DEBUG__.enemiesAlive = () => gameState.enemies.filter(e => e.acti
 let lastTime = 0;
 let accumulator = 0;
 const fixedTimeStep = 1000 / 60; // 60 FPS
+let frameCount = 0; // For timer decrement
+let deadTimer = 0; // Frames since player death (respawn after 120)
 
 function gameLoop(currentTime) {
     if (!lastTime) {
@@ -74,6 +120,26 @@ function gameLoop(currentTime) {
 }
 
 function update() {
+    if (gameState.state === 'gameover' || gameState.state === 'victory') {
+        return;
+    }
+
+    if (gameState.state === 'dead') {
+        deadTimer--;
+        if (deadTimer <= 0) {
+            if (gameState.lives > 0) {
+                gameState.player = createPlayer(100, 300);
+                camera.x = 0;
+                gameState.state = 'playing';
+            } else {
+                gameState.state = 'gameover';
+            }
+        }
+        return;
+    }
+
+    frameCount++;
+
     // Player input state
     const input = {
         left: keys['ArrowLeft'] || keys['KeyA'],
@@ -86,7 +152,8 @@ function update() {
     updatePlayer(gameState.player, input, level, 1, {
         onHeadBonk: (tx, ty, tileId, player) => {
             onHeadBonk(tx, ty, tileId, player, gameState);
-        }
+        },
+        onSound: gameState.onSound
     });
 
     // Update blocks (animations, popups, particles)
@@ -97,11 +164,36 @@ function update() {
 
     // Update enemies (Goombas, Koopas)
     updateEnemies(gameState.enemies, gameState.player, level, camera, 1, {
-        onScore: (points) => { gameState.score += points; }
+        onScore: (points) => { gameState.score += points; },
+        onSound: gameState.onSound
     });
 
     // Update camera
     updateCamera(camera, gameState.player.x);
+
+    // Decrement level timer (1 unit every 24 frames, ~2.5 units/s)
+    if (frameCount % 24 === 0) {
+        gameState.time--;
+        if (gameState.time <= 0) {
+            gameState.player.dead = true;
+        }
+    }
+
+    // Handle player death
+    if (gameState.player.dead) {
+        playSound('death');
+        gameState.lives -= 1;
+        gameState.state = 'dead';
+        deadTimer = 120; // 2 seconds at 60fps
+        return;
+    }
+
+    // Check flagpole victory
+    if (gameState.player.x + gameState.player.width >= level.flagX * TILE_SIZE) {
+        gameState.state = 'victory';
+        playSound('flagpole');
+        gameState.score += 2000;
+    }
 }
 
 function render() {
@@ -135,6 +227,10 @@ function render() {
     ctx.fillText(`WORLD ${gameState.world}`, 300, 20);
     ctx.fillText(`TIME: ${gameState.time}`, 450, 20);
     ctx.fillText(`LIVES: ${gameState.lives}`, 600, 20);
+    
+    if (isMuted()) {
+        ctx.fillText('MUTE', 700, 20);
+    }
 
     // Draw player (simple rectangle for now)
     if (!gameState.player.invincible || Math.floor(performance.now() / 100) % 2 === 0) {
@@ -158,6 +254,21 @@ function render() {
 
     // Draw block animations, popups, particles
     renderBlocks(ctx, camera);
+    
+    // Draw game over / victory overlay
+    if (gameState.state === 'gameover') {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, CANVAS_HEIGHT / 2 - 40, CANVAS_WIDTH, 80);
+        ctx.fillStyle = '#fff';
+        ctx.font = '32px Arial';
+        ctx.fillText('GAME OVER', CANVAS_WIDTH / 2 - 120, CANVAS_HEIGHT / 2);
+    } else if (gameState.state === 'victory') {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, CANVAS_HEIGHT / 2 - 40, CANVAS_WIDTH, 80);
+        ctx.fillStyle = '#fff';
+        ctx.font = '32px Arial';
+        ctx.fillText('YOU WIN', CANVAS_WIDTH / 2 - 100, CANVAS_HEIGHT / 2);
+    }
 }
 
 function drawTile(ctx, tileId, x, y) {

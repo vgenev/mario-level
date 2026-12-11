@@ -12,6 +12,12 @@ const popups = [];
 // Brick particle bursts (when big Mario breaks a brick)
 const particles = [];
 
+export function resetBlocks() {
+    bumpAnimations.length = 0;
+    popups.length = 0;
+    particles.length = 0;
+}
+
 export function onHeadBonk(tx, ty, tileId, player, state) {
     const level = state.level;
     const tileX = tx * TILE_SIZE;
@@ -22,6 +28,7 @@ export function onHeadBonk(tx, ty, tileId, player, state) {
         setTile(level, tx, ty, TILE_IDS.USED_BLOCK);
         state.coins += 1;
         state.score += 200;
+        if (state.onSound) state.onSound('coin');
         popups.push({
             x: tileX + TILE_SIZE / 2,
             y: tileY,
@@ -37,6 +44,7 @@ export function onHeadBonk(tx, ty, tileId, player, state) {
             // Already big: give coin instead
             state.coins += 1;
             state.score += 200;
+            if (state.onSound) state.onSound('coin');
             popups.push({
                 x: tileX + TILE_SIZE / 2,
                 y: tileY,
@@ -56,6 +64,7 @@ export function onHeadBonk(tx, ty, tileId, player, state) {
             // Big Mario breaks the brick
             setTile(level, tx, ty, TILE_IDS.EMPTY);
             state.score += 50;
+            if (state.onSound) state.onSound('brick');
             // Spawn brick particles (4 fragments)
             for (let i = 0; i < 4; i++) {
                 particles.push({
@@ -89,6 +98,7 @@ export function breakBrick(tileX, tileY, player, state) {
     if (tileId === TILE_IDS.BRICK && player.big) {
         setTile(level, tileX, tileY, TILE_IDS.EMPTY);
         state.score += 50;
+        if (state.onSound) state.onSound('brick');
         const tileXpx = tileX * TILE_SIZE;
         const tileYpx = tileY * TILE_SIZE;
         for (let i = 0; i < 4; i++) {

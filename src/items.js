@@ -124,9 +124,11 @@ export function updateItems(items, level, player, state) {
                 }
 
                 state.score += 1000;
+                if (state.onSound) state.onSound('powerup');
             } else if (item.type === 'coin') {
                 state.coins += 1;
                 state.score += 200;
+                if (state.onSound) state.onSound('coin');
             }
             items.splice(i, 1);
         }
