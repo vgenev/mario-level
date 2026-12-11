@@ -1,6 +1,7 @@
 // enemies.js — Goombas & Koopas: patrol, stomp, shell kick, player damage.
 import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE, GRAVITY, MAX_FALL_SPEED } from './constants.js';
 import { getTile, isSolid } from './level.js';
+import { drawEnemy } from './sprites.js';
 
 const ENEMY_WIDTH = 30;
 const ENEMY_HEIGHT = 30;
@@ -180,18 +181,6 @@ export function renderEnemies(ctx, enemies, camera) {
         if (!enemy.active || enemy.stomped) continue;
         const x = enemy.x - camera.x;
         const y = enemy.y;
-
-        if (enemy.type === 'goomba') {
-            ctx.fillStyle = '#8B4516'; // brown
-            ctx.fillRect(x, y, enemy.width, enemy.height);
-        } else if (enemy.type === 'koopa') {
-            if (enemy.shell) {
-                ctx.fillStyle = '#FFD700'; // gold shell
-                ctx.fillRect(x, y, enemy.width, enemy.height);
-            } else {
-                ctx.fillStyle = '#228B22'; // green Koopa
-                ctx.fillRect(x, y, enemy.width, enemy.height);
-            }
-        }
+        drawEnemy(ctx, enemy);
     }
 }

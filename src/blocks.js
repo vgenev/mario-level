@@ -163,3 +163,5 @@ export function renderBlocks(ctx, camera) {
         ctx.fillRect(particle.x - camera.x, particle.y, 6, 6);
     }
 }
+
+// drawTile is now imported from sprites.js in main.js
