@@ -132,8 +132,10 @@ function render() {
     ctx.fillText(`LIVES: ${gameState.lives}`, 600, 20);
 
     // Draw player (simple rectangle for now)
-    ctx.fillStyle = '#ff0000';
-    ctx.fillRect(gameState.player.x - camera.x, gameState.player.y - camera.y, gameState.player.width || TILE_SIZE, gameState.player.height || TILE_SIZE);
+    if (!gameState.player.invincible || Math.floor(performance.now() / 100) % 2 === 0) {
+        ctx.fillStyle = '#ff0000';
+        ctx.fillRect(gameState.player.x - camera.x, gameState.player.y - camera.y, gameState.player.width || TILE_SIZE, gameState.player.height || TILE_SIZE);
+    }
 
     // Draw items (mushrooms, coins)
     for (const item of gameState.items) {

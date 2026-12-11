@@ -1,5 +1,5 @@
 // enemies.js — Goombas & Koopas: patrol, stomp, shell kick, player damage.
-import { CANVAS_WIDTH, TILE_SIZE, GRAVITY, MAX_FALL_SPEED } from './constants.js';
+import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE, GRAVITY, MAX_FALL_SPEED } from './constants.js';
 import { getTile, isSolid } from './level.js';
 
 const ENEMY_WIDTH = 30;
@@ -15,7 +15,7 @@ export function createEnemies(spawns) {
         type: s.type,
         x: s.x,
         y: s.y,
-        vx: 0,
+        vx: s.type === 'goomba' ? -GOOMBA_SPEED : s.type === 'koopa' ? -KOOPA_SPEED : 0,
         vy: 0,
         width: ENEMY_WIDTH,
         height: ENEMY_HEIGHT,
@@ -71,6 +71,12 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
         // Move Y
         enemy.y += enemy.vy;
 
+        // Remove enemy if fallen below canvas
+        if (enemy.y > CANVAS_HEIGHT) {
+            enemies.splice(i, 1);
+            continue;
+        }
+
         // Y-axis collision: land on blocks
         const tileStartX = Math.floor(enemy.x / TILE_SIZE);
         const tileEndX = Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE);
@@ -87,7 +93,7 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
         }
 
         // Player collision: stomp or damage
-        if (player.x < enemy.x + enemy.width && player.x + player.width > enemy.x &&
+        if (!enemy.stomped && player.x < enemy.x + enemy.width && player.x + player.width > enemy.x &&
             player.y < enemy.y + enemy.height && player.y + player.height > enemy.y) {
             // Generous top-half stomp check when vy > 0
             if (player.vy > 0 && player.y + player.height <= enemy.y + enemy.height / 2) {
@@ -102,6 +108,7 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
                         enemy.shell = true;
                         enemy.vx = 0;
                         enemy.vy = 0;
+                        player.vy = -8; // bounce up
                     } else {
                         // Stomp on shell: kick it
                         enemy.shellKickTime = now;
@@ -109,11 +116,18 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
                         callbacks.onScore(200);
                     }
                 }
-                enemies.splice(i, 1);
+                if (enemy.type === 'goomba') {
+                    enemies.splice(i, 1);
+                }
             } else {
                 // Side/bottom collision: damage player
                 const graceActive = enemy.shell && (now - enemy.shellKickTime < SHELL_GRACE_MS);
-                if (!graceActive && !player.invincible) {
+                if (enemy.shell && enemy.vx === 0) {
+                    // Side-touch on resting shell: kick it away from player
+                    enemy.vx = enemy.x < player.x ? -SHELL_SPEED : SHELL_SPEED;
+                    enemy.shellKickTime = now;
+                    callbacks.onScore(200);
+                } else if (!graceActive && !player.invincible) {
                     if (player.big) {
                         // Shrink to Small
                         player.big = false;
@@ -137,6 +151,8 @@ export function updateEnemies(enemies, player, level, camera, dt, callbacks) {
                         enemy.y < other.y + other.height && enemy.y + enemy.height > other.y) {
                         other.stomped = true;
                         callbacks.onScore(200);
+                        enemies.splice(j, 1);
+                        j--; // adjust index after splice
                     }
                 }
             }
