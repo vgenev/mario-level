@@ -1,6 +1,7 @@
 // blocks.js — Interactive block behavior: head bonks, coin popups, brick particles.
 import { TILE_IDS, TILE_SIZE } from './constants.js';
 import { getTile, setTile } from './level.js';
+import { createItem } from './items.js';
 
 // Active bump animations (visual feedback when player hits a block)
 const bumpAnimations = [];
@@ -46,7 +47,7 @@ export function onHeadBonk(tx, ty, tileId, player, state) {
         } else {
             // Spawn mushroom item (will be handled by items.js)
             if (state.spawnMushroom) {
-                state.spawnMushroom(tileX, tileY - TILE_SIZE);
+                state.spawnMushroom(tileX, tileY);
             }
         }
         bumpAnimations.push({ x: tileX, y: tileY, life: 10 });
@@ -72,8 +73,34 @@ export function onHeadBonk(tx, ty, tileId, player, state) {
     }
 }
 
-export function spawnMushroom(tileX, tileY) {
-    gameState.items.push(createItem('mushroom', tileX, tileY));
+export function spawnItem(tileX, tileY, state) {
+    state.items.push(createItem('mushroom', tileX, tileY));
+}
+
+export function hitBlock(tileX, tileY, player, state) {
+    const level = state.level;
+    const tileId = getTile(level, tileX, tileY);
+    onHeadBonk(tileX, tileY, tileId, player, state);
+}
+
+export function breakBrick(tileX, tileY, player, state) {
+    const level = state.level;
+    const tileId = getTile(level, tileX, tileY);
+    if (tileId === TILE_IDS.BRICK && player.big) {
+        setTile(level, tileX, tileY, TILE_IDS.EMPTY);
+        state.score += 50;
+        const tileXpx = tileX * TILE_SIZE;
+        const tileYpx = tileY * TILE_SIZE;
+        for (let i = 0; i < 4; i++) {
+            particles.push({
+                x: tileXpx + TILE_SIZE / 2,
+                y: tileYpx + TILE_SIZE / 2,
+                vx: (i % 2 === 0 ? -2 : 2) + (Math.random() - 0.5),
+                vy: -3 + Math.random() * 2,
+                life: 20
+            });
+        }
+    }
 }
 
 export function updateBlocks(dt) {

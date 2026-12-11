@@ -3,7 +3,7 @@ import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE, RUN_SPEED, JUMP_VELOCITY, GRAVI
 import { createLevel, getTile, setTile, isSolid } from './level.js';
 import { createCamera, updateCamera } from './camera.js';
 import { createPlayer, updatePlayer } from './player.js';
-import { onHeadBonk, updateBlocks, renderBlocks, spawnMushroom } from './blocks.js';
+import { onHeadBonk, updateBlocks, renderBlocks } from './blocks.js';
 import { createItem, updateItems } from './items.js';
 
 const canvas = document.getElementById('game');
@@ -25,6 +25,7 @@ const gameState = {
     world: '1-1',
     time: 400,
     lives: 3,
+    level,
     player: createPlayer(100, 300),
     camera,
     items: [], // active items (mushrooms, coins)

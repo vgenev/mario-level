@@ -7,6 +7,7 @@ export function createItem(type, x, y) {
         type, // 'mushroom' or 'coin'
         x,
         y,
+        spawnY: y, // baseline for spawn phase rise
         vx: 0,
         vy: 0,
         collected: false,
@@ -22,9 +23,10 @@ export function updateItems(items, level, player, state) {
         // Spawn phase: rise out of block
         if (item.spawnPhase) {
             item.y -= 2;
-            if (item.y <= item.y - TILE_SIZE) {
+            if (item.y <= item.spawnY - TILE_SIZE) {
                 item.spawnPhase = false;
                 item.vx = 2; // slide right after spawning
+                item.vy = 0;
             }
             continue;
         }
@@ -75,8 +77,9 @@ export function updateItems(items, level, player, state) {
             }
         }
 
-        // Collect item if player touches it
-        if (Math.abs(item.x - player.x) < TILE_SIZE && Math.abs(item.y - player.y) < TILE_SIZE) {
+        // Collect item if player touches it (AABB overlap test)
+        if (item.x < player.x + player.width && item.x + TILE_SIZE > player.x &&
+            item.y < player.y + player.height && item.y + TILE_SIZE > player.y) {
             item.collected = true;
             if (item.type === 'mushroom') {
                 // Grow Mario: adjust y so feet stay planted
@@ -84,6 +87,42 @@ export function updateItems(items, level, player, state) {
                 player.big = true;
                 player.height = 54; // BIG_HEIGHT
                 player.y -= (player.height - oldHeight); // keep feet at same position
+
+                // Ceiling check: scan tiles overlapped by new head row(s)
+                const headRow = Math.floor(player.y / TILE_SIZE);
+                let solidOverlap = false;
+                let overlapAmount = 0;
+                for (let tx = Math.floor(player.x / TILE_SIZE); tx <= Math.floor((player.x + player.width - 1) / TILE_SIZE); tx++) {
+                    const tileId = getTile(level, tx, headRow);
+                    if (isSolid(tileId)) {
+                        const tileY = headRow * TILE_SIZE;
+                        const overlap = (tileY + TILE_SIZE) - player.y;
+                        if (overlap > overlapAmount) overlapAmount = overlap;
+                        solidOverlap = true;
+                    }
+                }
+
+                if (solidOverlap) {
+                    // Shift player down by overlap
+                    player.y += overlapAmount;
+                    // Check if feet would be inside solid tile
+                    const feetRow = Math.floor((player.y + player.height) / TILE_SIZE);
+                    let feetInside = false;
+                    for (let tx = Math.floor(player.x / TILE_SIZE); tx <= Math.floor((player.x + player.width - 1) / TILE_SIZE); tx++) {
+                        const tileId = getTile(level, tx, feetRow);
+                        if (isSolid(tileId)) {
+                            feetInside = true;
+                            break;
+                        }
+                    }
+                    if (feetInside) {
+                        // Do NOT grow (leave him small), still consume item and award +1000
+                        player.big = false;
+                        player.height = 30; // SMALL_HEIGHT
+                        player.y += (54 - 30); // revert y adjustment
+                    }
+                }
+
                 state.score += 1000;
             } else if (item.type === 'coin') {
                 state.coins += 1;
