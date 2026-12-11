@@ -33,6 +33,10 @@ export function getLevelWidth() {
     return activeLevel.width;
 }
 
+export function getActiveLevel() {
+    return activeLevel;
+}
+
 export function getTileAt(x, y) {
     return getTile(activeLevel, x, y);
 }

@@ -34,7 +34,6 @@ window.__MARIO_DEBUG__ = gameState;
 let lastTime = 0;
 let accumulator = 0;
 const fixedTimeStep = 1000 / 60; // 60 FPS
-let jumpLatch = false;
 
 function gameLoop(currentTime) {
     if (!lastTime) {
