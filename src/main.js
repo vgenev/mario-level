@@ -2,6 +2,7 @@
 import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE, RUN_SPEED, JUMP_VELOCITY, GRAVITY, MAX_FALL_SPEED, TILE_IDS } from './constants.js';
 import { createLevel, getTile, setTile, isSolid } from './level.js';
 import { createCamera, updateCamera } from './camera.js';
+import { createPlayer, updatePlayer } from './player.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -22,7 +23,7 @@ const gameState = {
     world: '1-1',
     time: 400,
     lives: 3,
-    player: { x: 100, y: 300, vx: 0, vy: 0 },
+    player: createPlayer(100, 300),
     camera
 };
 
@@ -58,26 +59,21 @@ function gameLoop(currentTime) {
 }
 
 function update() {
-    // Simple player movement for testing
-    if (keys['ArrowLeft'] || keys['KeyA']) {
-        gameState.player.vx = -RUN_SPEED;
-    } else if (keys['ArrowRight'] || keys['KeyD']) {
-        gameState.player.vx = RUN_SPEED;
-    } else {
-        gameState.player.vx = 0;
-    }
+    // Player input state
+    const input = {
+        left: keys['ArrowLeft'] || keys['KeyA'],
+        right: keys['ArrowRight'] || keys['KeyD'],
+        jump: keys['ArrowUp'] || keys['KeyW'] || keys['Space'],
+        sprint: keys['ShiftLeft'] || keys['ShiftRight']
+    };
 
-    const wantsJump = keys['ArrowUp'] || keys['KeyW'] || keys['Space'];
-    if (wantsJump && !jumpLatch) gameState.player.vy = JUMP_VELOCITY;
-    jumpLatch = wantsJump;
-
-    // Apply gravity
-    gameState.player.vy += GRAVITY;
-    if (gameState.player.vy > MAX_FALL_SPEED) gameState.player.vy = MAX_FALL_SPEED;
-
-    // Update position
-    gameState.player.x += gameState.player.vx;
-    gameState.player.y += gameState.player.vy;
+    // Update player physics
+    updatePlayer(gameState.player, input, level, 1, {
+        onHeadBonk: (tx, ty, tileId, player) => {
+            // Handle head bonk - could trigger block break or animation
+            console.log(`Head bonk at tile (${tx}, ${ty})`);
+        }
+    });
 
     // Update camera
     updateCamera(camera, gameState.player.x);
@@ -117,7 +113,7 @@ function render() {
 
     // Draw player (simple rectangle for now)
     ctx.fillStyle = '#ff0000';
-    ctx.fillRect(gameState.player.x - camera.x, gameState.player.y - camera.y, TILE_SIZE, TILE_SIZE);
+    ctx.fillRect(gameState.player.x - camera.x, gameState.player.y - camera.y, gameState.player.width || TILE_SIZE, gameState.player.height || TILE_SIZE);
 }
 
 function drawTile(ctx, tileId, x, y) {
